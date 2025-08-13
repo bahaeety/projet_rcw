@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Transactions — TransactAPI{% endblock %}
+{% block content %}
+<h3 class="mb-3">Mes transactions</h3>
+
+<!-- Filtres -->
+<form class="row g-3 mb-3" method="get" action="/transactions">
+  {% if role != 'CLIENT' %}
+  <div class="col-md-3">
+    <label class="form-label">Client</label>
+    <input type="text" class="form-control" name="client" value="{{ f_client }}">
+  </div>
+  {% endif %}
+  <div class="col-md-2">
+    <label class="form-label">Service</label>
+    <select class="form-select" name="service">
+      <option value="" {{ 'selected' if not f_service }}>Tous</option>
+      <option value="RIA" {{ 'selected' if f_service=='RIA' }}>RIA</option>
+      <option value="WU"  {{ 'selected' if f_service=='WU' }}>WU</option>
+      <option value="MG"  {{ 'selected' if f_service=='MG' }}>MG</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label">Statut</label>
+    <select class="form-select" name="status">
+      <option value="" {{ 'selected' if not f_status }}>Tous</option>
+      <option value="EN_ATTENTE" {{ 'selected' if f_status=='EN_ATTENTE' }}>En attente</option>
+      <option value="VALIDEE" {{ 'selected' if f_status=='VALIDEE' }}>Terminé</option>
+      <option value="ANNULEE" {{ 'selected' if f_status=='ANNULEE' }}>Annulé</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label">Début</label>
+    <input type="date" class="form-control" name="start" value="{{ f_start }}">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label">Fin</label>
+    <input type="date" class="form-control" name="end" value="{{ f_end }}">
+  </div>
+  <div class="col-md-1 d-flex align-items-end">
+    <button class="btn btn-primary w-100">Rechercher</button>
+  </div>
+  <div class="col-md-1 d-flex align-items-end">
+    <a class="btn btn-outline-secondary w-100" href="/transactions">Réinitialiser</a>
+  </div>
+</form>
+
+<div class="card card-glass p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Référence</th>
+          <th>Montant</th>
+          <th>Devise</th>
+          <th>Service</th>
+          <th>Statut</th>
+          <th>Pays</th>
+          <th>Date</th>
+          {% if role == 'CLIENT' %}
+          <th>Reçu</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transactions %}
+        {% set srv_raw = t.service.value if t.service is not none and (t.service.value is defined) else t.service %}
+        {% set svc = (srv_raw ~ '')|upper %}
+        {% set st_raw0 = t.status %}
+        {% set st_raw = st_raw0.value if st_raw0 is not none and (st_raw0.value is defined) else st_raw0 %}
+        {% set st_map = {
+          'En attente':'EN_ATTENTE','EN ATTENTE':'EN_ATTENTE','EN_ATTENTE':'EN_ATTENTE',
+          'Validée':'VALIDEE','VALIDÉE':'VALIDEE','VALIDEE':'VALIDEE','Validé':'VALIDEE','VALIDE':'VALIDEE',
+          'Annulée':'ANNULEE','ANNULÉE':'ANNULEE','ANNULEE':'ANNULEE','Annulé':'ANNULEE','ANNULE':'ANNULEE'
+        } %}
+        {% set st = st_map.get(st_raw, (st_raw ~ '')|upper) %}
+        {% set st_label = {'EN_ATTENTE':'En attente','VALIDEE':'Terminé','ANNULEE':'Annulé'}.get(st, st) %}
+
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>{{ t.transaction_number }}</td>
+          <td>{{ '%.2f'|format(t.amount or 0) }}</td>
+          <td>{{ t.currency }}</td>
+          <td>{{ svc }}</td>
+          <td>
+            <span class="badge
+              {% if st=='VALIDEE' %} bg-success
+              {% elif st=='EN_ATTENTE' %} bg-warning text-dark
+              {% elif st=='ANNULEE' %} bg-secondary
+              {% else %} bg-light text-dark {% endif %}">
+              {{ st_label }}
+            </span>
+          </td>
+          <td>{{ t.country or '-' }}</td>
+          <td>{{ t.timestamp }}</td>
+
+          {% if role == 'CLIENT' %}
+          <td>
+            <div class="btn-group">
+              <!-- Choisis l’option A (par id) OU B (par numéro) selon ce que tu as retenu -->
+              <!-- Option A (par id) -->
+              <a class="btn btn-sm btn-outline-secondary" href="/transactions/id/{{ t.id }}/receipt?format=json">JSON</a>
+              <a class="btn btn-sm btn-outline-secondary" href="/transactions/id/{{ t.id }}/receipt?format=pdf">PDF</a>
+              <!-- Option B (par numéro) :
+              <a class="btn btn-sm btn-outline-secondary" href="/transactions/{{ t.transaction_number }}/receipt?format=json">JSON</a>
+              <a class="btn btn-sm btn-outline-secondary" href="/transactions/{{ t.transaction_number }}/receipt?format=pdf">PDF</a>
+              -->
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{{ 9 if role == 'CLIENT' else 8 }}" class="text-center text-muted">
+            Aucune transaction
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

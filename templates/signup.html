@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Créer un compte — TransactAPI{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="card card-glass p-4 auth-card">
+    <h4 class="mb-3 text-center">Créer un compte</h4>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post" action="/signup" novalidate>
+      <div class="mb-3">
+        <label for="nom" class="form-label">Nom d’utilisateur</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-person"></i></span>
+          <input type="text" id="nom" name="nom" class="form-control" placeholder="alice" required />
+        </div>
+      </div>
+      <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-at"></i></span>
+          <input type="email" id="email" name="email" class="form-control" placeholder="alice@example.com" required />
+        </div>
+      </div>
+      <div class="mb-3">
+        <label for="role" class="form-label">Rôle</label>
+        <select id="role" name="role" class="form-select" required>
+          <option value="CLIENT">Client</option>
+          <option value="AGENT">Agent</option>
+          <option value="SUPERVISEUR">Superviseur</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label for="password" class="form-label">Mot de passe</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+          <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required />
+          <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('password', this)">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label for="confirm" class="form-label">Confirmer le mot de passe</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+          <input type="password" id="confirm" name="confirm" class="form-control" placeholder="••••••••" required />
+          <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('confirm', this)">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100 rounded-pill">Créer le compte</button>
+      <p class="text-center mt-3 mb-0">Déjà inscrit ? <a href="/login" class="link-orange fw-semibold">Se connecter</a></p>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function togglePwd(id, btn){
+  const input = document.getElementById(id);
+  input.type = input.type === 'password' ? 'text' : 'password';
+  btn.querySelector('i').classList.toggle('bi-eye');
+  btn.querySelector('i').classList.toggle('bi-eye-slash');
+}
+</script>
+{% endblock %}

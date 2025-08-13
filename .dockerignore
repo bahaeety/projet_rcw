@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite*
+.env
+venv/
+.git/
+.gitignore
+.pgdata/
+node_modules/

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Accueil — TransactAPI{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container text-center">
+    <h1 class="display-6 fw-bold mb-3">Centralisez vos transferts RIA, Western Union, MoneyGram</h1>
+    <p class="lead mb-4">Recherche multi-critères • Reçus PDF • Tableau de bord par service/pays/devise • Alertes</p>
+    {% if user %}
+      <a href="/transactions" class="btn btn-primary btn-lg rounded-pill me-2"><i class="bi bi-card-checklist me-1"></i> Voir mes transactions</a>
+    {% else %}
+      <a href="/login" class="btn btn-primary btn-lg rounded-pill me-2">Se connecter</a>
+      <a href="/signup" class="btn btn-light btn-lg rounded-pill">Créer un compte</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

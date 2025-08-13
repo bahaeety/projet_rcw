@@ -1,0 +1,22 @@
+:root{
+  --orange:#ff7a00; --peach:#fedabb; --dark:#0f172a; --muted:#6b7280; --white:#fff;
+}
+html,body{height:100%}
+body{
+  margin:0; font-family: "Inter","Segoe UI",system-ui,-apple-system,sans-serif; color:var(--dark);
+  background:
+    radial-gradient(1200px 600px at 10% 0%, rgba(255,122,0,0.15), transparent 60%),
+    radial-gradient(1200px 600px at 90% 0%, rgba(254,218,187,0.6), transparent 60%),
+    linear-gradient(180deg,#fff,#fff);
+  overflow: overlay;
+}
+*::-webkit-scrollbar{width:0;height:0} *{scrollbar-width:none}
+.text-orange{color:var(--orange)!important}
+.link-orange{color:var(--orange);text-decoration:none} .link-orange:hover{text-decoration:underline}
+.btn-primary{background:var(--orange);border-color:var(--orange)} .btn-primary:hover{filter:brightness(.95)}
+.btn-outline-dark:hover{background:var(--dark);color:#fff}
+.card-glass{border:1px solid rgba(15,23,42,.06);border-radius:1rem;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.auth-wrapper{min-height:calc(100vh - 160px);display:grid;place-items:center}
+.auth-card{max-width:460px;width:100%}
+.form-control:focus,.form-select:focus{box-shadow:0 0 0 .25rem rgba(255,122,0,.15);border-color:var(--orange)}
+.hero{background:linear-gradient(135deg,var(--peach),#fff);padding:96px 0;border-radius:1rem;box-shadow:0 12px 40px rgba(15,23,42,.06)}

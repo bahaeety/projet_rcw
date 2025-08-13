@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Gérer transactions — TransactAPI{% endblock %}
+{% block content %}
+<h3 class="mb-3">Administration — Transactions</h3>
+
+<div class="card card-glass p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Référence</th>
+          <th>Montant</th>
+          <th>Devise</th>
+          <th>Service</th>
+          <th>Statut</th>
+          <th>Client</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in rows %}
+        {# --- Normalisation robuste (ChoiceType/libellé/chaîne) --- #}
+        {% set srv_raw = t.service.value if t.service is not none and (t.service.value is defined) else t.service %}
+        {% set svc = (srv_raw ~ '')|upper %}
+
+        {% set st_raw0 = t.status %}
+        {% set st_raw = st_raw0.value if st_raw0 is not none and (st_raw0.value is defined) else st_raw0 %}
+        {% set st_map = {
+          'En attente':'EN_ATTENTE','EN ATTENTE':'EN_ATTENTE','EN_ATTENTE':'EN_ATTENTE',
+          'Validée':'VALIDEE','VALIDÉE':'VALIDEE','VALIDEE':'VALIDEE','Validé':'VALIDEE','VALIDE':'VALIDEE',
+          'Annulée':'ANNULEE','ANNULÉE':'ANNULEE','ANNULEE':'ANNULEE','Annulé':'ANNULEE','ANNULE':'ANNULEE'
+        } %}
+        {% set st = st_map.get(st_raw, (st_raw ~ '')|upper) %}
+
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>{{ t.transaction_number }}</td>
+          <td>{{ '%.2f'|format(t.amount or 0) }}</td>
+          <td>{{ t.currency }}</td>
+          <td>{{ svc }}</td>
+
+          <td>
+            <form method="post" action="/admin/transactions/{{ t.id }}/status" class="d-flex gap-2">
+              <select name="new_status" class="form-select form-select-sm" style="max-width:160px">
+                <option value="EN_ATTENTE" {{ 'selected' if st == 'EN_ATTENTE' }}>En attente</option>
+                <option value="VALIDEE"    {{ 'selected' if st == 'VALIDEE' }}>Terminé</option>
+                <option value="ANNULEE"    {{ 'selected' if st == 'ANNULEE' }}>Annulé</option>
+              </select>
+              <button class="btn btn-sm btn-outline-primary">OK</button>
+            </form>
+          </td>
+
+          <td>{{ t.client.nom if t.client else '-' }}</td>
+          <td>{{ t.timestamp }}</td>
+          <td>
+            <form method="post" action="/admin/transactions/{{ t.id }}/delete" onsubmit="return confirm('Supprimer cette transaction ?')">
+              <button class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-muted">Aucune transaction</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

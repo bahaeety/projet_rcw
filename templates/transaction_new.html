@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle transaction — TransactAPI{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card card-glass p-4">
+      <h4 class="mb-3">Créer une transaction</h4>
+      {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+      <form method="post" action="/transactions/new" id="txForm" novalidate>
+        <div class="mb-3">
+          <label class="form-label">Numéro de transaction</label>
+          <input name="transaction_number" class="form-control" required />
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Montant</label>
+            <input name="amount" id="amount" type="number" step="0.01" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Devise (source)</label>
+            <input name="currency" id="fromCur" class="form-control" placeholder="USD, EUR, CAD..." required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Service</label>
+            <select name="service" class="form-select" required>
+              <option value="RIA">RIA</option>
+              <option value="WU">WU (Western Union)</option>
+              <option value="MG">MG (MoneyGram)</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Pays (optionnel)</label>
+            <input name="country" class="form-control" placeholder="Canada" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Devise de base</label>
+            <input name="base_currency" id="toCur" class="form-control" value="CAD" />
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mt-3">
+          <button type="button" class="btn btn-outline-secondary" id="btnPreview">Prévisualiser la conversion</button>
+          <div id="convPreview" class="text-muted small"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 rounded-pill mt-3">Créer</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-glass p-4">
+      <div class="d-flex align-items-center justify-content-between">
+        <h5 class="mb-0">Aide : taux récents</h5>
+        <a class="btn btn-sm btn-light" href="/rates">Voir tout</a>
+      </div>
+      <div class="table-responsive mt-3">
+        <table class="table align-middle mb-0" id="ratesMini">
+          <thead><tr><th>De</th><th>Vers</th><th>Taux</th><th></th></tr></thead>
+          <tbody>
+            {% for r in rates[:12] if rates is defined %}
+            <tr>
+              <td>{{ r.from_currency }}</td>
+              <td>{{ r.to_currency }}</td>
+              <td>{{ '%.4f'|format(r.rate) }}</td>
+              <td><button type="button" class="btn btn-sm btn-outline-primary"
+                          data-use-rate data-from="{{ r.from_currency }}" data-to="{{ r.to_currency }}" data-rate="{{ r.rate }}">
+                    Utiliser
+                  </button></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted small">Astuce : demande à un agent d’ajouter un taux si nécessaire.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function preview() {
+  const a = parseFloat(document.getElementById('amount').value || '0');
+  const from = document.getElementById('fromCur').value.trim();
+  const to   = document.getElementById('toCur').value.trim();
+  const out  = document.getElementById('convPreview');
+  if(!a || !from || !to){ out.textContent = ""; return; }
+  fetch(`/rates/convert?amount=${encodeURIComponent(a)}&from_currency=${encodeURIComponent(from)}&to_currency=${encodeURIComponent(to)}`)
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(d => out.textContent = `${a} ${from} ≈ ${d.converted.toFixed(2)} ${to}  (taux ${d.rate})`)
+    .catch(() => out.textContent = "Taux introuvable pour cette paire.");
+}
+document.getElementById('btnPreview')?.addEventListener('click', preview);
+document.querySelectorAll('[data-use-rate]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('fromCur').value = btn.dataset.from;
+    document.getElementById('toCur').value   = btn.dataset.to;
+    preview();
+  });
+});
+</script>
+{% endblock %}

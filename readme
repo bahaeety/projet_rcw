@@ -1,0 +1,243 @@
+ pour la gestion de transferts (RIA, Western Union, MoneyGram)
+
+## Lancer avec Docker
+ (Optionnel) Copier `.env.example` en `.env` et ajuster si besoin.
+ `docker compose up --build`
+ Ouvrir: http://localhost:8787  (adapter si votre port diffère)
+
+ CLIENT : créer transaction, voir ses transactions, reçus PDF/JSON
+ AGENT : créer des taux (Rates)
+ SUPERVISEUR : lister, changer statut (EN_ATTENTE / VALIDEE / ANNULEE), supprimer transactions, éditer taux
+
+## Parcours rapide
+ `/signup` puis `/login`
+ CLIENT : `/transactions/new`, `/transactions` (filtres + reçus)
+ AGENT : `/rates/new`, `/rates`
+ SUPERVISEUR : `/admin/transactions`
+ Docs API : `/docs`
+
+## Variables d'environnement 
+ `DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/transactions_db`
+ `AUTHJWT_SECRET_KEY=change_me_super_secret`
+
+## Tests rapides
+ Créer un taux (AGENT) ex: USD->CAD = 1.34
+ Créer une transaction (CLIENT) en USD, base CAD
+ Changer statut (SUPERVISEUR)
+ Générer reçu JSON/PDF depuis la liste des transactions
+
+
+## Documentation
+
+Authentification JWT (cookies HTTPOnly)
+
+Rôles: CLIENT, AGENT, SUPERVISEUR
+
+Transactions: création, filtres multi-critères, reçus PDF/JSON
+
+Taux de change: saisis par les agents, utilisés par les clients
+
+Historique de statuts + alertes (montants élevés)
+
+UI Jinja2 + API OpenAPI (Swagger /docs)
+
+Docker & docker-compose
+
+Lancer avec Docker
+(Optionnel) Copier .env.example en .env et ajuster si besoin.
+
+docker compose up --build
+
+Ouvrir http://localhost:8787 (ou http://localhost:8000 si votre mapping garde 8000:8000).
+Docs API : http://localhost:<port>/docs
+
+Variables d’environnement (exemples)
+ini
+Copy
+Edit
+DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/transactions_db
+AUTHJWT_SECRET_KEY=change_me_super_secret
+Rôles & droits
+Rôle	Droits principaux
+CLIENT	Créer une transaction, voir ses transactions, reçus PDF/JSON
+AGENT	Créer des taux (Rates)
+SUPERVISEUR	Lister, changer statut (EN_ATTENTE / VALIDEE / ANNULEE), supprimer des transactions, éditer des taux
+
+Les liens de reçus PDF/JSON ne sont visibles que pour le CLIENT.
+
+Parcours rapide (UI)
+/signup → création de compte, puis /login
+
+CLIENT : /transactions/new, /transactions (filtres + reçus)
+
+AGENT : /rates/new, /rates
+
+SUPERVISEUR : /admin/transactions
+
+Docs API : /docs
+
+Routes Front-End (HTML)
+GET / — Accueil (boutons selon rôle)
+
+GET /login / POST /login — Connexion
+
+GET /signup / POST /signup — Inscription (choix du rôle)
+
+GET /transactions — Liste avec filtres :
+?client=...&service=RIA|WU|MG&status=EN_ATTENTE|VALIDEE|ANNULEE&start=YYYY-MM-DD&end=YYYY-MM-DD
+
+GET /transactions/new — Créer une transaction (CLIENT). Affiche quelques taux récents.
+
+GET /rates — Liste des taux (lecture)
+
+GET /rates/new / POST /rates/new — Créer un taux (AGENT)
+
+GET /admin/transactions — Superviseur (changement de statut, suppression)
+
+GET /admin/rates/{rate_id}/edit / POST /admin/rates/{rate_id}/edit — Éditer un taux (SUPERVISEUR)
+
+GET /me — Debug utilisateur & rôle (JWT requis)
+
+API Reference (JSON)
+Toutes ces routes exigent les cookies JWT (obtenus via /auth/connexion ou le login HTML).
+
+Auth
+POST /auth/inscription
+
+json
+Copy
+Edit
+{
+  "nom": "alice",
+  "email": "alice@example.com",
+  "password": "secret",
+  "role": "CLIENT"   // CLIENT | AGENT | SUPERVISEUR
+}
+POST /auth/connexion
+
+json
+Copy
+Edit
+{ "nom": "alice", "password": "secret" }
+→ 200 OK avec access et refresh (la version HTML pose directement les cookies).
+
+Transactions
+POST /transactions/transaction — Créer via API
+
+json
+Copy
+Edit
+{
+  "transaction_number": "TX123",
+  "amount": 1500.0,
+  "currency": "USD",
+  "service": "RIA",        // RIA | WU | MG
+  "country": "Canada",
+  "conversion_rate": 1.31,
+  "client_id": 2
+}
+Pour les clients, privilégier la page /transactions/new.
+
+GET /transactions/ — Liste filtrée
+Query: client, service, status, start, end
+
+GET /transactions/{tx_number}/receipt?format=json|pdf — Reçu JSON/PDF
+
+PUT /transactions/update/{id_tx} — Mise à jour champs
+
+PATCH /transactions/status/{id_tx} — Changer statut (SUPERVISEUR)
+
+json
+Copy
+Edit
+{ "status": "VALIDEE" }   // EN_ATTENTE | VALIDEE | ANNULEE
+GET /transactions/dashboard — Agrégats (par service/pays/devise, SUPERVISEUR)
+
+Taux de change
+POST /rates (si exposé côté API)
+
+json
+Copy
+Edit
+{ "from_currency": "USD", "to_currency": "CAD", "rate": 1.34 }
+GET /rates — Liste des derniers taux
+
+Alerts
+GET /alerts (si exposé) — Liste des alertes (montants élevés)
+
+Utilitaire
+GET /me — Nom & rôle selon JWT
+
+Tests rapides (cURL)
+Connexion :
+
+bash
+Copy
+Edit
+curl -X POST http://localhost:8000/auth/connexion \
+  -H "Content-Type: application/json" \
+  -d '{"nom":"alice","password":"secret"}'
+Créer une transaction :
+
+bash
+Copy
+Edit
+curl -X POST http://localhost:8000/transactions/transaction \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_number":"TX900","amount":100,"currency":"USD","service":"RIA","client_id":1}'
+Reçu PDF :
+
+bash
+Copy
+Edit
+curl -L "http://localhost:8000/transactions/TX900/receipt?format=pdf" -o receipt_TX900.pdf
+Modèle de données (simplifié)
+Utilisateur(id, nom*, email*, password, role, is_active)
+
+Transaction(id, transaction_number*, amount, currency, service, status, country, timestamp, conversion_rate, base_currency, amount_converted, client_id → Utilisateur, agent_id → Utilisateur)
+
+TauxChange(id, from_currency, to_currency, rate, timestamp)
+
+TransactionStatusHistory(id, tx_id → Transaction, old_status, new_status, changed_by → Utilisateur, at)
+
+Alert(id, tx_id → Transaction, client_id → Utilisateur, reason, severity, created_at)
+(* unique)
+
+Recherche & Reçus
+Filtres disponibles en UI & API : client, service (RIA|WU|MG), status (EN_ATTENTE|VALIDEE|ANNULEE), start, end.
+
+Reçus : /transactions/{tx}/receipt?format=pdf|json
+(UI : liens visibles uniquement pour CLIENT)
+
+Dépannage
+Port déjà utilisé : changez le mapping dans docker-compose.yml (ex: 8787:8000 pour l’API, 5433:5432 pour Postgres) puis docker compose up.
+
+Module manquant (reportlab, email_validator, jinja2) : vérifiez requirements.txt, puis docker compose build --no-cache && docker compose up.
+
+Connexion DB refusée en conteneur : assurez-vous que DATABASE_URL pointe vers db:5432, pas localhost.
+
+Statut qui semble ne pas changer : rafraîchissement dur (Ctrl+F5) et vérifiez que la page lit bien le statut actuel (le backend journalise aussi TransactionStatusHistory).
+
+Structure du projet
+pgsql
+Copy
+Edit
+.
+├─ main.py
+├─ database.py
+├─ models.py
+├─ schemas.py
+├─ auth_routes.py
+├─ transaction_routes.py
+├─ rates_routes.py
+├─ alerts_routes.py
+├─ users_routes.py
+├─ init_db.py
+├─ migrate_add_tx_columns.py
+├─ templates/        # Jinja2 (login, signup, transactions, rates, admin, etc.)
+├─ static/           # CSS/JS/Images
+├─ requirements.txt
+├─ Dockerfile
+├─ docker-compose.yml
+├─ docker/entrypoint.sh
+└─ README.md
